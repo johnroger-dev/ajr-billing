@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block heading %}Edit Invoice #{{inv.number}}{% endblock %}
+{% block content %}
+<form method="post" id="editInvoiceForm">
+<input type="hidden" name="items_json" id="itemsJson">
+<div class="panel">
+<h2>Invoice details</h2>
+<div class="formgrid">
+<label>Invoice number<input name="number" value="{{inv.number}}" required></label>
+<label>Invoice date<input type="date" name="inv_date" value="{{inv.inv_date}}" required></label>
+<label>Customer name<input name="customer_name" list="customerList" value="{{inv.customer_name}}" required><datalist id="customerList">{% for c in customers %}<option value="{{c.name}}">{% endfor %}</datalist></label>
+<label>Customer address<input name="customer_address" value="{{inv.customer_address or ''}}"></label>
+<label>Customer GSTIN<input name="customer_gstin" value="{{inv.customer_gstin or ''}}"></label>
+<label>Vehicle number<input name="vehicle" value="{{inv.vehicle or ''}}"></label>
+<label>Cell number<input name="cell" value="{{inv.cell or ''}}"></label>
+<label>Tax type<select name="tax_type" id="taxType"><option value="LOCAL" {% if inv.tax_type=='LOCAL' %}selected{% endif %}>LOCAL (CGST + SGST)</option><option value="INTERSTATE" {% if inv.tax_type=='INTERSTATE' %}selected{% endif %}>INTERSTATE (IGST)</option></select></label>
+<label class="localtax" {% if inv.tax_type!='LOCAL' %}style="display:none"{% endif %}>CGST %<input type="number" step=".01" min="0" name="cgst_pct" id="cgst" value="{{inv.cgst_pct}}"></label>
+<label class="localtax" {% if inv.tax_type!='LOCAL' %}style="display:none"{% endif %}>SGST %<input type="number" step=".01" min="0" name="sgst_pct" id="sgst" value="{{inv.sgst_pct}}"></label>
+<label class="igst" {% if inv.tax_type=='LOCAL' %}style="display:none"{% endif %}>IGST %<input type="number" step=".01" min="0" name="igst_pct" id="igst" value="{{inv.igst_pct}}"></label>
+</div>
+</div>
+<div class="panel">
+<h2>Items / Particulars</h2>
+<div class="item-entry">
+<label>Particulars<input id="particulars"></label>
+<label>Qty<input id="qty" type="number" min=".001" step="any" value="1"></label>
+<label>HSN<input id="hsn"></label>
+<label>Rate ₹<input id="rate" type="number" min="0" step=".01" value="0"></label>
+<button type="button" class="button primary" id="addItem">Add Item</button>
+</div>
+<table><thead><tr><th>S.No.</th><th>Particulars</th><th>Qty</th><th>HSN</th><th>Rate</th><th>Amount</th><th></th></tr></thead><tbody id="itemsTableBody"></tbody></table>
+</div>
+<div class="panel"><div class="panelhead"><div><div>Subtotal <strong id="subtotal">₹0.00</strong></div><div>Tax <strong id="taxTotal">₹0.00</strong></div><div class="grand">Total <strong id="grandTotal">₹0.00</strong></div></div><div style="display:flex;gap:8px"><a class="button" href="/invoice/{{inv.id}}">Cancel</a><button class="button primary" type="submit">Save Changes</button></div></div></div>
+</form>
+<script>
+const items={{items|tojson}};
+const subtotalEl=document.getElementById('subtotal');
+const taxTotalEl=document.getElementById('taxTotal');
+const grandTotalEl=document.getElementById('grandTotal');
+const body=document.getElementById('itemsTableBody');
+function money(n){return '₹'+Number(n).toFixed(2)}
+function update(){
+ let subtotal=0;body.innerHTML='';
+ items.forEach((item,index)=>{subtotal+=Number(item.qty)*Number(item.rate);const row=document.createElement('tr');row.innerHTML=`<td>${index+1}</td><td>${item.particulars}</td><td>${item.qty}</td><td>${item.hsn||''}</td><td>${money(item.rate)}</td><td>${money(item.qty*item.rate)}</td><td><button type="button" class="button removeItem">Remove</button></td>`;row.querySelector('.removeItem').onclick=()=>{items.splice(index,1);update()};body.appendChild(row)});
+ const local=document.getElementById('taxType').value==='LOCAL';
+ const taxRate=local?(Number(document.getElementById('cgst').value||0)+Number(document.getElementById('sgst').value||0)):Number(document.getElementById('igst').value||0);
+ const tax=subtotal*taxRate/100;subtotalEl.textContent=money(subtotal);taxTotalEl.textContent=money(tax);grandTotalEl.textContent=money(subtotal+tax);document.getElementById('itemsJson').value=JSON.stringify(items);
+}
+document.getElementById('addItem').onclick=()=>{const particulars=document.getElementById('particulars').value.trim();const qty=Number(document.getElementById('qty').value);const hsn=document.getElementById('hsn').value.trim();const rate=Number(document.getElementById('rate').value);if(!particulars||qty<=0||rate<0)return alert('Enter item, quantity and rate.');items.push({particulars,qty,hsn,rate});document.getElementById('particulars').value='';document.getElementById('hsn').value='';update()};
+document.getElementById('taxType').onchange=()=>{const local=document.getElementById('taxType').value==='LOCAL';document.querySelectorAll('.localtax').forEach(x=>x.style.display=local?'grid':'none');document.querySelectorAll('.igst').forEach(x=>x.style.display=local?'none':'grid');update()};
+['cgst','sgst','igst'].forEach(id=>document.getElementById(id).addEventListener('input',update));
+document.getElementById('editInvoiceForm').addEventListener('submit',e=>{if(!items.length){e.preventDefault();alert('Add at least one item.') }else update()});
+update();
+</script>
+{% endblock %}

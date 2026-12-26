@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invoice {{inv.number}} - A.J.R. BRICKS</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;background:#e8e8e8;margin:0;padding:20px;color:#222}.invoice{width:min(210mm,calc(100vw - 40px));min-height:297mm;margin:auto;padding:7mm;background:white;border:2px solid #333}.header{text-align:center;border-bottom:1.5px solid #333;padding-bottom:5mm}.top-line{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:start;font-size:12px}.top-line>span:nth-child(2){text-align:center}.top-line>span:last-child{text-align:right}.invoice-title{font-weight:bold;text-decoration:underline;font-size:18px}.header h1{font-size:32px;letter-spacing:3px;margin:4mm 0 2mm;color:#263c66}.address{font-size:15px}.customer{display:grid;grid-template-columns:68% 32%;border-bottom:1.5px solid #333}.customer-left,.customer-right{padding:3mm}.customer-right{border-left:1.5px solid #333;padding-left:4mm}.row{display:flex;align-items:center;margin:2mm 0}.row label{min-width:90px;font-size:13px}.row strong{font-size:13px}table{width:100%;border-collapse:collapse;margin-top:3mm}th,td{border:1px solid #444;padding:3mm 2mm;text-align:center;font-size:12px}th{height:10mm;background:#f4f4f4;font-size:12px}.items-area td{height:18mm}.bottom{display:grid;grid-template-columns:64% 36%;border-top:1.5px solid #333;min-height:34mm}.words{padding:4mm 3mm;border-right:1.5px solid #333}.words p{min-height:14mm;font-size:12px}.summary{border-left:1px solid #444;padding:0}.summary-row{display:grid;grid-template-columns:58% 42%;border-bottom:1px solid #444;padding:2mm 3mm;min-height:8mm;align-items:center;font-size:12px}.summary-row strong{text-align:right}.bill-meta{margin-left:-3mm}.bill-meta label{min-width:70px}.bill-meta strong{margin-left:1mm}.summary-row.total{font-weight:bold;font-size:15px;border-bottom:0;background:#f4f4f4}.footer{display:grid;grid-template-columns:64% 36%;border-top:1.5px solid #333;min-height:28mm}.vehicle{padding:3mm 4mm}.signature{border-left:1.5px solid #333;text-align:center;padding:3mm}.signature strong{color:#263c66}.signature-space{height:12mm}.actions{text-align:center;margin:20px}.actions button{padding:12px 25px;border:none;background:#263c66;color:white;font-size:15px;cursor:pointer;margin:5px;border-radius:5px}@media print{@page{size:A4 portrait;margin:6mm}body{background:white;padding:0}.invoice{width:198mm;min-height:285mm;margin:0;border:2px solid #333;padding:6mm}.header h1{font-size:30px}.address{font-size:14px}.items-area td{height:10mm}.actions{display:none}}
+</style>
+</head>
+<body>
+<div class="actions"><button onclick="window.print()">Print Invoice</button></div>
+<div class="invoice">
+<div class="header">
+<div class="top-line"><span>GSTIN No.: {{business.gstin}}</span><span class="invoice-title">TAX INVOICE</span><span>Cell: {{business.phone}}</span></div>
+<h1>{{business.name}}</h1><div class="address">{{business.address}}</div>
+</div>
+<div class="customer">
+<div class="customer-left">
+<div class="row"><label>To, M/s.</label><strong>{{inv.customer_name}}</strong></div>
+<div class="row"><label>Address:</label><strong>{{inv.customer_address or '-'}}</strong></div>
+<div class="row"><label>GSTIN No.:</label><strong>{{inv.customer_gstin or '-'}}</strong></div>
+</div>
+<div class="customer-right">
+<div class="row bill-meta"><label>Invoice No.:</label><strong>{{inv.number}}</strong></div>
+<div class="row bill-meta"><label>Date:</label><strong>{{inv.inv_date}}</strong></div>
+{% if inv.vehicle %}<div class="row bill-meta"><label>Vehicle:</label><strong>{{inv.vehicle}}</strong></div>{% endif %}
+</div>
+</div>
+<table>
+<thead><tr><th style="width:9%">S.No.</th><th style="width:43%">Particulars</th><th style="width:9%">Qty.</th><th style="width:11%">HSN Code</th><th style="width:12%">Rate</th><th style="width:16%">Amount (Rs.)</th></tr></thead>
+<tbody class="items-area">{% for item in items %}<tr><td>{{loop.index}}</td><td style="text-align:left">{{item.particulars}}</td><td>{{'%g'|format(item.qty)}}</td><td>{{item.hsn}}</td><td style="text-align:right">{{'%.2f'|format(item.rate)}}</td><td style="text-align:right;font-weight:bold">{{'%.2f'|format(item.amount)}}</td></tr>{% endfor %}{% for n in range(blank_rows) %}<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>{% endfor %}</tbody>
+</table>
+<div class="bottom">
+<div class="words"><strong>Rupees in words:</strong><p>{{rupees_words}}</p></div>
+<div class="summary">
+<div class="summary-row"><span>Subtotal</span><strong>{{'%.2f'|format(inv.subtotal)}}</strong></div>
+{% if inv.tax_type=='LOCAL' %}<div class="summary-row"><span>CGST ({{'%g'|format(inv.cgst_pct)}}%)</span><strong>{{'%.2f'|format(inv.cgst)}}</strong></div><div class="summary-row"><span>SGST ({{'%g'|format(inv.sgst_pct)}}%)</span><strong>{{'%.2f'|format(inv.sgst)}}</strong></div>{% else %}<div class="summary-row"><span>IGST ({{'%g'|format(inv.igst_pct)}}%)</span><strong>{{'%.2f'|format(inv.igst)}}</strong></div>{% endif %}
+<div class="summary-row total"><span>Total Amount</span><strong>{{'%.2f'|format(inv.total)}}</strong></div>
+</div>
+</div>
+<div class="footer"><div class="vehicle"><div class="row"><label>Vehicle No.:</label><strong>{{inv.vehicle or '-'}}</strong></div><div class="row"><label>Cell No.:</label><strong>{{inv.cell or '-'}}</strong></div><div class="row"><label>Driver Signature:</label></div></div><div class="signature"><strong>For A.J.R. BRICKS</strong><div class="signature-space"></div><strong>Proprietor</strong></div></div>
+</div>
+</body>
+</html>

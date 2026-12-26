@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block heading %}Invoices{% endblock %}{% block content %}<div class="panel">
+<form class="search" method="get">
+<label>Bill No. / Customer<br><input name="q" value="{{q}}" placeholder="Search bill number or customer"></label>
+<label>From date<br><input name="date_from" type="date" value="{{date_from}}"></label>
+<label>To date<br><input name="date_to" type="date" value="{{date_to}}"></label>
+<button class="button primary" type="submit">Search</button>
+<a class="button" href="/invoices">Clear</a>
+</form>
+<div class="invoice-toolbar"><div class="invoice-count"><strong>{{rows|length}}</strong><span>invoice(s)</span></div>{% if rows %}<a class="button primary download-filtered" href="/invoices/pdf?q={{q|urlencode}}&date_from={{date_from|urlencode}}&date_to={{date_to|urlencode}}"><span aria-hidden="true">↓</span> Download Filtered PDFs</a>{% endif %}</div>
+<table><tr><th>Bill No.</th><th>Date</th><th>Customer</th><th>Subtotal</th><th>Total</th><th>Actions</th></tr>{% for x in rows %}<tr><td>{{x.number}}</td><td>{{x.inv_date}}</td><td>{{x.customer_name}}</td><td>₹{{'%.2f'|format(x.subtotal)}}</td><td>₹{{'%.2f'|format(x.total)}}</td><td><a href="/invoice/{{x.id}}">View</a> &nbsp; <a href="/invoice/{{x.id}}/edit">Edit</a> &nbsp; <a href="/invoice/{{x.id}}/pdf">Download PDF</a></td></tr>{% else %}<tr><td colspan="6">No invoices found.</td></tr>{% endfor %}</table></div>{% endblock %}
